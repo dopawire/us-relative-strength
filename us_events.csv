@@ -98,7 +98,6 @@ VFS,2026-12-02,Results (before open)
 YB,2026-12-02,Results
 AGX,2026-12-03,Results (after close)
 BBW,2026-12-03,Results (before open)
-BF-A,2026-12-03,Results (before open)
 BF-B,2026-12-03,Results (before open)
 BZAI,2026-12-03,Results
 CAL,2026-12-03,Results (before open)
@@ -107,14 +106,11 @@ CM,2026-12-03,Results (before open)
 COO,2026-12-03,Results (after close)
 CSIQ,2026-12-03,Results (before open)
 CURV,2026-12-03,Results (after close)
-DDC,2026-12-03,Results (before open)
 DG,2026-12-03,Results (before open)
 DOCU,2026-12-03,Results (after close)
 DOO,2026-12-03,Results (before open)
 DOYU,2026-12-03,Results
-DSC,2026-12-03,Results (before open)
 DTSS,2026-12-03,Results
-DXLG,2026-12-03,Results (before open)
 GCO,2026-12-03,Results (before open)
 GWRE,2026-12-03,Results (after close)
 HOV,2026-12-03,Results (before open)
@@ -135,7 +131,6 @@ PD,2026-12-03,Results (after close)
 PRT,2026-12-03,Results
 PVH,2026-12-03,Results (before open)
 QUIT,2026-12-03,Results
-REX,2026-12-03,Results (before open)
 RY,2026-12-03,Results (before open)
 S,2026-12-03,Results (after close)
 SAIC,2026-12-03,Results (before open)
@@ -218,26 +213,42 @@ YEXT,2026-12-08,Results (before open)
 YQ,2026-12-08,Results
 YRD,2026-12-08,Results
 ZENA,2026-12-08,Results
+AACG,2026-12-09,Results
 ADBE,2026-12-09,Results (after close)
-ASYS,2026-12-09,Results
+AEXA,2026-12-09,Results
+ALAR,2026-12-09,Results
+ASYS,2026-12-09,Results (after close)
 AVGO,2026-12-09,Results (after close)
+BRLS,2026-12-09,Results
+BRTX,2026-12-09,Results
+CAAS,2026-12-09,Results
+CETY,2026-12-09,Results
 CGNT,2026-12-09,Results (before open)
 CHWY,2026-12-09,Results (before open)
 CPB,2026-12-09,Results (before open)
 CULP,2026-12-09,Results
 DAKT,2026-12-09,Results (after close)
 DLHC,2026-12-09,Results (after close)
+EDVA,2026-12-09,Results
+EH,2026-12-09,Results
 ELVA,2026-12-09,Results
+EOCN,2026-12-09,Results
 JACK,2026-12-09,Results (after close)
 JILL,2026-12-09,Results (before open)
 KEQU,2026-12-09,Results (after close)
+LITB,2026-12-09,Results
 MTN,2026-12-09,Results (after close)
 NTRB,2026-12-09,Results
+NWCL,2026-12-09,Results
+OPHI,2026-12-09,Results
 OXM,2026-12-09,Results (after close)
 PLAB,2026-12-09,Results (before open)
 PPIH,2026-12-09,Results (before open)
-SKIL,2026-12-09,Results
+REBN,2026-12-09,Results
+SJ,2026-12-09,Results
+SKIL,2026-12-09,Results (after close)
 SPWH,2026-12-09,Results (after close)
+UCFI,2026-12-09,Results
 UEC,2026-12-09,Results
 USAU,2026-12-09,Results
 VRSA,2026-12-09,Results
@@ -298,3 +309,25 @@ OPXS,2026-12-16,Results
 TTC,2026-12-16,Results (before open)
 WS,2026-12-16,Results
 YI,2026-12-16,Results
+ACN,2026-12-17,Results (before open)
+AVO,2026-12-17,Results
+BB,2026-12-17,Results (before open)
+BLIN,2026-12-17,Results
+CTAS,2026-12-17,Results
+FCEL,2026-12-17,Results (before open)
+FDS,2026-12-17,Results (before open)
+GIS,2026-12-17,Results (before open)
+HEI,2026-12-17,Results
+HEI-A,2026-12-17,Results
+IA,2026-12-17,Results
+KBH,2026-12-17,Results
+KEP,2026-12-17,Results
+KMX,2026-12-17,Results (before open)
+LFS,2026-12-17,Results
+MU,2026-12-17,Results (after close)
+NKE,2026-12-17,Results (after close)
+OCC,2026-12-17,Results
+PMCB,2026-12-17,Results
+SCHL,2026-12-17,Results
+SDA,2026-12-17,Results
+UXIN,2026-12-17,Results
