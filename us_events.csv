@@ -1,53 +1,4 @@
 symbol,date,purpose
-AGX,2026-12-03,Results (after close)
-BBW,2026-12-03,Results (before open)
-BF-B,2026-12-03,Results (before open)
-BZAI,2026-12-03,Results
-CAL,2026-12-03,Results (before open)
-CHPT,2026-12-03,Results (after close)
-CM,2026-12-03,Results (before open)
-COO,2026-12-03,Results (after close)
-CSIQ,2026-12-03,Results (before open)
-CURV,2026-12-03,Results (after close)
-DG,2026-12-03,Results (before open)
-DOCU,2026-12-03,Results (after close)
-DOO,2026-12-03,Results (before open)
-DOYU,2026-12-03,Results
-DTSS,2026-12-03,Results
-GCO,2026-12-03,Results (before open)
-GWRE,2026-12-03,Results (after close)
-HOV,2026-12-03,Results (before open)
-HRL,2026-12-03,Results (before open)
-HUBG,2026-12-03,Results
-HUCK,2026-12-03,Results
-ICG,2026-12-03,Results
-IDT,2026-12-03,Results (after close)
-IOT,2026-12-03,Results (after close)
-ITP,2026-12-03,Results
-KR,2026-12-03,Results (before open)
-LE,2026-12-03,Results (before open)
-LX,2026-12-03,Results (after close)
-MNY,2026-12-03,Results (before open)
-MTR,2026-12-03,Results
-PATH,2026-12-03,Results (after close)
-PD,2026-12-03,Results (after close)
-PRT,2026-12-03,Results
-PVH,2026-12-03,Results (before open)
-QUIT,2026-12-03,Results
-RY,2026-12-03,Results (before open)
-S,2026-12-03,Results (after close)
-SAIC,2026-12-03,Results (before open)
-SEGG,2026-12-03,Results
-SHPH,2026-12-03,Results
-SWBI,2026-12-03,Results (after close)
-TD,2026-12-03,Results (before open)
-TPCS,2026-12-03,Results (after close)
-TTAN,2026-12-03,Results (after close)
-ULTA,2026-12-03,Results (after close)
-VEEV,2026-12-03,Results (after close)
-VSXY,2026-12-03,Results (before open)
-WLTH,2026-12-03,Results (after close)
-ZUMZ,2026-12-03,Results (after close)
 AAME,2026-12-04,Results
 AREC,2026-12-04,Results
 CELU,2026-12-04,Results
@@ -206,6 +157,7 @@ SIDU,2026-12-11,Results
 TOUR,2026-12-11,Results
 ABVX,2026-12-14,Results (after close)
 AIV,2026-12-14,Results
+ARKR,2026-12-14,Results (after close)
 CBAT,2026-12-14,Results
 CSBR,2026-12-14,Results (after close)
 CURR,2026-12-14,Results
@@ -232,20 +184,36 @@ HEI-A,2026-12-15,Results (after close)
 HERE,2026-12-15,Results
 NDSN,2026-12-15,Results (after close)
 NMTC,2026-12-15,Results
-OGI,2026-12-15,Results
+OGI,2026-12-15,Results (before open)
 VNCE,2026-12-15,Results (before open)
 WOR,2026-12-15,Results (after close)
 YRD,2026-12-15,Results
 ZENA,2026-12-15,Results
+AACG,2026-12-16,Results
 ABM,2026-12-16,Results (before open)
+AEXA,2026-12-16,Results
+ALAR,2026-12-16,Results
+BRLS,2026-12-16,Results
+BRTX,2026-12-16,Results
+CAAS,2026-12-16,Results
+EDVA,2026-12-16,Results
+EH,2026-12-16,Results
+EOCN,2026-12-16,Results
 EPAC,2026-12-16,Results
 JBL,2026-12-16,Results (before open)
 JOB,2026-12-16,Results
+KEN,2026-12-16,Results
 LEN,2026-12-16,Results (after close)
 LEN-B,2026-12-16,Results (after close)
 MLKN,2026-12-16,Results (after close)
+NWCL,2026-12-16,Results
+OPHI,2026-12-16,Results
 OPXS,2026-12-16,Results
+REBN,2026-12-16,Results
+SJ,2026-12-16,Results
 TTC,2026-12-16,Results (before open)
+UCFI,2026-12-16,Results
+YB,2026-12-16,Results
 YI,2026-12-16,Results
 ACN,2026-12-17,Results (before open)
 ARQQ,2026-12-17,Results (before open)
@@ -258,7 +226,6 @@ FDS,2026-12-17,Results (before open)
 FWDI,2026-12-17,Results (after close)
 GIS,2026-12-17,Results (before open)
 IA,2026-12-17,Results (before open)
-KBH,2026-12-17,Results
 KEP,2026-12-17,Results
 KMX,2026-12-17,Results (before open)
 LFS,2026-12-17,Results
@@ -271,24 +238,25 @@ SDA,2026-12-17,Results
 UXIN,2026-12-17,Results
 BDL,2026-12-18,Results
 BRN,2026-12-18,Results
-CCL,2026-12-18,Results
+CCL,2026-12-18,Results (before open)
 DRI,2026-12-18,Results (before open)
 LW,2026-12-18,Results
 OTLK,2026-12-18,Results
 SGRX,2026-12-18,Results
 WGO,2026-12-18,Results (before open)
 YCBD,2026-12-18,Results
-ARKR,2026-12-21,Results
 HSCS,2026-12-21,Results
 IHT,2026-12-21,Results
 INHD,2026-12-21,Results
 NCPL,2026-12-21,Results
 OPTT,2026-12-21,Results
+RFIL,2026-12-21,Results (after close)
 VALU,2026-12-21,Results
 CTOR,2026-12-22,Results
 CTXR,2026-12-22,Results
 DRUG,2026-12-22,Results
 GTIM,2026-12-22,Results
+KBH,2026-12-22,Results (after close)
 LMNR,2026-12-22,Results
 PAYX,2026-12-22,Results (before open)
 TRIB,2026-12-22,Results
