@@ -140,8 +140,8 @@ LEN,2026-12-16,Results (after close)
 LEN-B,2026-12-16,Results (after close)
 MLKN,2026-12-16,Results (after close)
 NWCL,2026-12-16,Results
+OGI,2026-12-16,Results (before open)
 OPHI,2026-12-16,Results
-OPXS,2026-12-16,Results
 SJ,2026-12-16,Results
 TTC,2026-12-16,Results (before open)
 UCFI,2026-12-16,Results
@@ -149,7 +149,6 @@ ACN,2026-12-17,Results (before open)
 ARQQ,2026-12-17,Results (before open)
 AVO,2026-12-17,Results (after close)
 BB,2026-12-17,Results (after close)
-BCTX,2026-12-17,Results
 BLIN,2026-12-17,Results
 BZAI,2026-12-17,Results
 CTAS,2026-12-17,Results (before open)
@@ -159,7 +158,6 @@ FDS,2026-12-17,Results (before open)
 FWDI,2026-12-17,Results (after close)
 GIS,2026-12-17,Results (before open)
 HUBG,2026-12-17,Results
-HUCK,2026-12-17,Results
 IA,2026-12-17,Results (before open)
 ICG,2026-12-17,Results
 ITP,2026-12-17,Results
@@ -169,8 +167,7 @@ LFS,2026-12-17,Results
 MTR,2026-12-17,Results
 MU,2026-12-17,Results (after close)
 NKE,2026-12-17,Results (after close)
-OCC,2026-12-17,Results
-PMCB,2026-12-17,Results
+OCC,2026-12-17,Results (before open)
 PRT,2026-12-17,Results
 QUIT,2026-12-17,Results
 SCHL,2026-12-17,Results (after close)
@@ -185,13 +182,14 @@ BRN,2026-12-18,Results
 CCL,2026-12-18,Results (before open)
 CELU,2026-12-18,Results
 DRI,2026-12-18,Results (before open)
-EDSA,2026-12-18,Results
 ENLV,2026-12-18,Results
+HERE,2026-12-18,Results (before open)
 OTLK,2026-12-18,Results
 PVL,2026-12-18,Results
 SCLX,2026-12-18,Results
 SGRX,2026-12-18,Results
 SIDU,2026-12-18,Results
+TKLF,2026-12-18,Results (before open)
 TOUR,2026-12-18,Results
 WGO,2026-12-18,Results (before open)
 YCBD,2026-12-18,Results
@@ -200,7 +198,6 @@ CBAT,2026-12-21,Results
 CURR,2026-12-21,Results
 GDC,2026-12-21,Results
 GDEV,2026-12-21,Results
-HSCS,2026-12-21,Results
 HTT,2026-12-21,Results
 IHT,2026-12-21,Results
 INHD,2026-12-21,Results
@@ -209,20 +206,26 @@ LOT,2026-12-21,Results
 NCPL,2026-12-21,Results
 OPTT,2026-12-21,Results
 RFIL,2026-12-21,Results (after close)
-VALU,2026-12-21,Results
+AVXL,2026-12-22,Results
+BHP,2026-12-22,Results
 CTOR,2026-12-22,Results
 CTXR,2026-12-22,Results
+DAVA,2026-12-22,Results
 DRUG,2026-12-22,Results
+DRVN,2026-12-22,Results
+EVTL,2026-12-22,Results
+FRGT,2026-12-22,Results
 GTIM,2026-12-22,Results
 KBH,2026-12-22,Results (after close)
 LMNR,2026-12-22,Results
 PAYX,2026-12-22,Results (before open)
 TRIB,2026-12-22,Results
+YRD,2026-12-22,Results
 YYAI,2026-12-22,Results
+ZENA,2026-12-22,Results
 EBF,2026-12-28,Results
 ENGN,2026-12-28,Results
 MSS,2026-12-28,Results
-MWYN,2026-12-28,Results
 DOGZ,2026-12-30,Results
 NRT,2026-12-30,Results
 RCON,2026-12-30,Results
