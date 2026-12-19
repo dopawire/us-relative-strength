@@ -65,6 +65,7 @@
       n_stocks: m.n_stocks,
       n_groups_per_level: staticData.levels.map(l => l.groups.length),
       n_window: m.n_window || 0,
+      window_dates: m.window_dates || [],
       excluded: m.excluded || [],
       illiquid: m.illiquid || [],
       src: m.src || {},
@@ -303,16 +304,21 @@
   function refreshCurrentView() {
     if (state.activeTab === 'breadth') {
       renderBreadth(true);   // use cached data — avoid re-fetching
+    } else if (state.activeTab === 'rotation') {
+      renderRotation();
     } else if (state.activeTab === 'scans') {
       if (state.levelData.macro && state.levelData.macro.groups) drawScans();
+      else renderScans();
     } else if (state.activeTab === 'focus') {
       renderFocus();
     } else if (state.activeTab === 'swing') {
       renderSwing();
     } else if (state.activeTab === 'ipo') {
       renderIpo();
-    } else if (state.levelData[state.activeTab]) {
+    } else if (state.levelData[state.activeTab] && !state.levelData[state.activeTab]._error) {
       renderLevelTable(state.activeTab, state.levelData[state.activeTab]);
+    } else {
+      renderTab(state.activeTab);
     }
   }
 
@@ -946,7 +952,7 @@
   }
 
   // When a ranking-table search also matches a new listing, surface a clickable
-  // hint so stocks like Jindal Supreme (JSIPL) are discoverable from any tab.
+  // hint so recent listings are discoverable from any tab.
   function updateIpoHint() {
     const q = ($.searchInput.value || '').trim().toLowerCase();
     if (!q || state.activeTab !== 'macro' && state.activeTab !== 'sector'
@@ -1335,7 +1341,7 @@
         <th title="the run-up: low to the pole high, and how many sessions it took">Pole</th>
         <th title="deepest pullback from the pole high, and sessions since the pole high">Flag</th>
         <th title="the pole high — the breakout level (set your alert here)">Pivot</th>
-        <th title="the last close vs the pivot — completed sessions only (the data updates after the 15:30 close)">vs pivot</th>
+        <th title="the last close vs the pivot — completed sessions only (the data updates after the 16:00 NY close)">vs pivot</th>
         <th title="the high of a tight 10-day range inside the flag (≤ 2.5 ADR): a close above it is the early, lower-priced entry; stop under the range low">Early trigger</th>
         <th title="average volume in the flag ÷ average volume in the pole — under 0.7 = drying up">Flag vol</th>
         <th title="average daily range, 20 days — size the stop with it">ADR</th>
@@ -1467,10 +1473,7 @@
   // Date labels shared by the Focus / Swing / Scans pages
   // =========================================================================
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const WDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const monLabel = m => `${MON[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
   const fmtD = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${MON[+m - 1]} ${y}`; };
-  const dayLabel = d => `${WDAY[new Date(d + 'T00:00:00Z').getUTCDay()]} ${fmtD(d)}`;
 
   // =========================================================================
   // SCANS: scan summary of the 1-month gainers by sector / sub-industry / size
@@ -1595,13 +1598,12 @@
       </tr>`;
     }).join('');
     const asOf = ((state.meta && state.meta.drange) || '').split('→').pop().trim();   // window end
-    const fmtDay = d => { const [y, mo, da] = d.split('-'); return `${+da} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1]} ${y}`; };
     const [, label, unit] = SCAN_DIMS.find(d => d[0] === dim);
     const nGroups = keys.filter(k => count(k)).length;
     $.content.innerHTML = `<div class="scan-card">
       <div class="scan-head">
         <div><div class="scan-title">Scan summary · 1-month gainers</div>
-          <div class="scan-sub">${n} stocks · as of ${/^\d{4}-\d\d-\d\d$/.test(asOf) ? fmtDay(asOf) : '—'}</div></div>
+          <div class="scan-sub">${n} stocks · as of ${/^\d{4}-\d\d-\d\d$/.test(asOf) ? fmtD(asOf) : '—'}</div></div>
         <div class="seg">${SCAN_DIMS.map(([k, v]) => `<button type="button" data-dim="${k}" class="${k === dim ? 'on' : ''}">${v}</button>`).join('')}</div>
       </div>
       <div class="scan-body">
@@ -1649,7 +1651,7 @@
     const pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.02 || 0.01;
     const y0 = lo - pad, y1 = hi + pad;
     const n = v.length;
-    const X = k => L + pw * k / (n - 1);
+    const X = k => n > 1 ? L + pw * k / (n - 1) : L + pw / 2;
     const Y = x => T + ph * (1 - (x - y0) / (y1 - y0));
     const seg = (arr, col, w) =>       // one polyline: cheap even for ~550 points
       `<polyline fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" points="${arr.map((y, k) => `${X(k).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')}"/>`;
@@ -1687,7 +1689,7 @@
     const pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.02 || 0.01;
     const y0 = lo - pad, y1 = hi + pad;
     const n = v.length;
-    const X = k => L + pw * k / (n - 1);
+    const X = k => n > 1 ? L + pw * k / (n - 1) : L + pw / 2;
     const Y = x => T + ph * (1 - (x - y0) / (y1 - y0));
     const cross = svg.querySelector('line[id$="-cross"]');
     const dot = svg.querySelector('circle[id$="-dot"]');
@@ -1832,7 +1834,9 @@
       state.adrFilter.on || state.rsFilter.on || state.rseFilter || state.watchlistOnly;
     const head = ['level', 'group', 'group_n', 'group_rs_pct', 'group_delta',
       'symbol', 'name', 'rs_pct', 'delta', 'ltp', 'ema20', 'ema50', 'ema100',
-      'ema150', 'ema200', 'off_high_pct', 'adr_pct', 'rs_ema21', 'new_listing_days'];
+      'ema150', 'ema200', 'off_high_pct', 'adr_pct', 'rs_ema21', 'new_listing_days',
+      'exchange', 'cap', 'rs_rating', 'd1_pct', 'w1_pct', 'm1_pct', 'm3_pct',
+      'turnover_m', 'vol_ratio', 'vol_dry', 'tight_10d_pct', 'next_event'];
     const lines = [head.join(',')];
     const esc = s => `"${String(s == null ? '' : s).replace(/"/g, '""')}"`;
     for (const g of data.groups) {
@@ -1843,7 +1847,9 @@
         lines.push([tab, g.name, g.n, (g.pct * 100).toFixed(1),
           g.dp != null ? g.dp.toFixed(1) : '', m.s, m.n, (m.p * 100).toFixed(1),
           m.d != null ? m.d.toFixed(1) : '', m.l, ...(m.e || []), m.h, m.a,
-          m.b === 1 ? 'above' : (m.b === 0 ? 'below' : ''), m.nw].map(esc).join(','));
+          m.b === 1 ? 'above' : (m.b === 0 ? 'below' : ''), m.nw,
+          m.x, m.cap, m.rr, m.d1, m.w1, m.m1, m.m3,
+          m.tv, m.vr, m.vd, m.tt, m.ev].map(esc).join(','));
       }
     }
     const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
@@ -2011,7 +2017,6 @@
   const TV_PREFIX = new Set(['NASDAQ', 'NYSE', 'AMEX', 'CBOE']);
 
   function exchOf(sym) {
-    if (state.exch && state.exch[sym]) return state.exch[sym];
     for (const lv of Object.values(state.levelData)) {
       for (const g of (lv && lv.groups) || []) {
         const m = (g.members || []).find(x => x.s === sym);
@@ -2236,9 +2241,7 @@
                     state.rotationData = null;
                     state.decide = null;
                     state.track = null;
-                    document.getElementById('meta-drange').textContent = meta.drange;
-                    document.getElementById('stat-gen').textContent = (meta.generated || '').split(' ')[0] || '';
-                    document.getElementById('stat-gen-sub').textContent = (meta.generated || '').split(' ')[1] || '';
+                    updateStatCards();
                     refreshCurrentView();
                   });
                 }, 500);
@@ -2253,6 +2256,15 @@
               btn.style.opacity = '';
               flashMsg('Timed out — still running in background');
             }
+          })
+          .catch(() => {
+            if (attempts > maxAttempts) {
+              clearInterval(interval);
+              btn.textContent = origText;
+              btn.disabled = false;
+              btn.style.opacity = '';
+              flashMsg('Lost connection while checking status');
+            }
           });
       }, 5000);
     }
@@ -2263,6 +2275,44 @@
     $.btnRefreshStocks.addEventListener('click', () => {
       runPipeline('/api/refresh-stocks', $.btnRefreshStocks, 'Refresh Stocks');
     });
+  }
+
+  function updateStatCards() {
+    // Update header + stat cards from state.meta / state.levels
+    document.getElementById('meta-drange').textContent = state.meta.drange;
+    document.getElementById('stat-stocks').textContent = state.meta.n_stocks.toLocaleString();
+    const nWindow = state.meta.n_window || state.meta.n_stocks;
+    const nThin = (state.meta.illiquid || []).length;
+    const sub = document.getElementById('stat-stocks-sub');
+    sub.textContent = `${nWindow.toLocaleString()} ranked · ${(state.meta.n_stocks - nWindow).toLocaleString()} left out today`
+      + (nThin ? ` (${nThin} thinly traded)` : '');
+    sub.title = nThin
+      ? `Thinly traded — skipped a session in the last ${state.meta.window || 26} and trade under $1M a day, so their RS isn't real: ${state.meta.illiquid.join(', ')}`
+      : '';
+    const totalGroups = state.meta.n_groups_per_level.reduce((a, b) => a + b, 0);
+    document.getElementById('stat-groups').textContent = totalGroups;
+    document.getElementById('stat-groups-sub').textContent =
+      state.meta.n_groups_per_level.map((n, i) => `${n} ${state.levels[i]?.label?.toLowerCase() || ''}`).join(', ');
+    const genDate = state.meta.generated || '';
+    document.getElementById('stat-gen').textContent = genDate.split(' ')[0] || genDate;
+    document.getElementById('stat-gen-sub').textContent = genDate.split(' ')[1] || '';
+
+    // Refresh tab group-count badges when tab bar exists
+    state.levels.forEach(lv => {
+      const b = $.tabBar && $.tabBar.querySelector(`.tab[data-tab="${lv.key}"] .badge`);
+      if (b) b.textContent = lv.n_groups;
+    });
+
+    // Fetch breadth for stat card (non-blocking)
+    api.breadth().then(data => {
+      state.breadthData = data;
+      if (data.latest != null) {
+        const el = document.getElementById('stat-breadth');
+        el.textContent = (data.latest >= 0 ? '+' : '') + data.latest.toFixed(1);
+        el.className = 'stat-val ' + (data.latest >= 0 ? 'val-up' : 'val-down');
+        document.getElementById('stat-breadth-sub').textContent = data.n + ' stocks · ' + data.span;
+      }
+    }).catch(() => {});
   }
 
   // =========================================================================
@@ -2326,34 +2376,8 @@
       return;
     }
 
-    // Update header
-    document.getElementById('meta-drange').textContent = state.meta.drange;
-
-    // Populate stat cards
-    document.getElementById('stat-stocks').textContent = state.meta.n_stocks.toLocaleString();
-    const nWindow = state.meta.n_window || state.meta.n_stocks;
-    const nThin = (state.meta.illiquid || []).length;
-    const sub = document.getElementById('stat-stocks-sub');
-    sub.textContent = `${nWindow.toLocaleString()} ranked · ${(state.meta.n_stocks - nWindow).toLocaleString()} left out today`
-      + (nThin ? ` (${nThin} thinly traded)` : '');
-    if (nThin) sub.title = `Thinly traded — skipped a session in the last ${state.meta.window || 26} and trade under $1M a day, so their RS isn't real: ${state.meta.illiquid.join(', ')}`;
-    const totalGroups = state.meta.n_groups_per_level.reduce((a, b) => a + b, 0);
-    document.getElementById('stat-groups').textContent = totalGroups;
-    document.getElementById('stat-groups-sub').textContent =
-      state.meta.n_groups_per_level.map((n, i) => `${n} ${state.levels[i]?.label?.toLowerCase() || ''}`).join(', ');
-    const genDate = state.meta.generated;
-    document.getElementById('stat-gen').textContent = genDate.split(' ')[0] || genDate;
-    document.getElementById('stat-gen-sub').textContent = genDate.split(' ')[1] || '';
-
-    // Fetch breadth for stat card (non-blocking)
-    api.breadth().then(data => {
-      if (data.latest != null) {
-        const el = document.getElementById('stat-breadth');
-        el.textContent = (data.latest >= 0 ? '+' : '') + data.latest.toFixed(1);
-        el.className = 'stat-val ' + (data.latest >= 0 ? 'val-up' : 'val-down');
-        document.getElementById('stat-breadth-sub').textContent = data.n + ' stocks · ' + data.span;
-      }
-    }).catch(() => {});
+    // Populate header & stat cards
+    updateStatCards();
 
     // Build tab bar
     let tabHTML = '';

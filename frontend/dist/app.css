@@ -96,7 +96,7 @@ button{cursor:pointer}
   background:var(--bg-card);border-radius:var(--radius);
   border:1px solid var(--border);transition:border-color .2s var(--ease-out);
 }
-.stat-card:hover{border-color:var(--border-sub);border-color:var(--text-muted)}
+.stat-card:hover{border-color:var(--text-muted)}
 .stat-card .stat-label{font-size:10.5px;font-weight:600;text-transform:uppercase;
   letter-spacing:.06em;color:var(--text-muted);margin-bottom:4px}
 .stat-card .stat-val{font-family:var(--font-mono);font-size:20px;font-weight:600;
@@ -205,9 +205,6 @@ button{cursor:pointer}
 .flash-msg{font-size:11.5px;font-weight:600;color:var(--accent);opacity:0;
   transition:opacity .25s var(--ease-out);margin-left:auto}
 .flash-msg.show{opacity:1}
-
-/* ---- Content ---- */
-.content{}
 
 /* ---- Level table ---- */
 .table-wrap{
@@ -580,8 +577,7 @@ input[type=checkbox]{accent-color:var(--accent);cursor:pointer}
 .dc-table{font-size:12.5px}
 .dc-table td,.dc-table th{padding:6px 5px}
 .dc-tr{cursor:pointer}
-.dc-nm{color:var(--text)}
-.dc-nm{white-space:normal!important;min-width:170px;line-height:1.3}
+.dc-nm{color:var(--text);white-space:normal!important;min-width:170px;line-height:1.3}
 .dc-nm .msym{display:block;font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted)}
 .dc-ind{color:var(--text-soft);text-align:left!important;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .dc-hot{color:var(--accent);margin-right:5px;font-size:10px}
@@ -602,8 +598,6 @@ input[type=checkbox]{accent-color:var(--accent);cursor:pointer}
 .dc-table td:last-child,.dc-table th:last-child{text-align:left;white-space:normal;min-width:90px;line-height:1.9}
 .t-tight{background:var(--accent-bg);color:var(--accent)}
 .t-dry{background:var(--blue-bg);color:var(--blue)}
-.t-dhi{background:var(--accent-bg);color:var(--accent);opacity:.8}
-.t-dlo{background:var(--red-bg);color:var(--red)}
 .dc-sub2{display:block;font-size:10px;color:var(--text-muted)}
 .t-surge{background:var(--amber-bg);color:var(--amber)}
 .t-near10{background:var(--blue-bg);color:var(--blue)}

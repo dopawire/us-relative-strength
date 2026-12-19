@@ -109,6 +109,24 @@ def evaluate(picks, cache, universe, horizons=HORIZONS):
         by_sector.setdefault(u.get("sector"), []).append(u["sym"])
         by_cap.setdefault(u.get("cap"), []).append(u["sym"])
     syms = [u["sym"] for u in universe if cache.get(u["sym"])]
+    # Pre-index discontinuity prefix counts per symbol for O(1) fwd_return checks
+    idx_map = {}
+    for s in syms:
+        ser = cache[s]
+        ds = sorted(ser)
+        p_idx = {}
+        brk = [0] * len(ds)
+        prev = None
+        cnt = 0
+        for j, d in enumerate(ds):
+            v = ser[d]
+            p_idx[d] = j
+            if j and prev and v is not None and is_discontinuity(v / prev):
+                cnt += 1
+            brk[j] = cnt
+            if v is not None:
+                prev = v
+        idx_map[s] = (p_idx, brk)
 
     rows = []
     for p in sorted(picks, key=lambda r: r["date"]):
@@ -121,12 +139,17 @@ def evaluate(picks, cache, universe, horizons=HORIZONS):
             if i + h >= len(dates):
                 continue
             d0, d1 = dates[i], dates[i + h]
-            path = dates[i + 1:i + h + 1]
             rets = {}
             for s in syms:
-                r = fwd_return(cache[s], d0, d1, path)
-                if r is not None:
-                    rets[s] = r
+                ser = cache[s]
+                a, b = ser.get(d0), ser.get(d1)
+                if not a or not b:
+                    continue
+                p_idx, brk = idx_map[s]
+                j0, j1 = p_idx[d0], p_idx[d1]
+                if brk[j1] != brk[j0]:
+                    continue
+                rets[s] = b / a - 1
             if not rets:
                 continue
             avg = mean(rets.values())

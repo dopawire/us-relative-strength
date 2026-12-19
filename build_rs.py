@@ -32,6 +32,7 @@ import os
 import sys
 import csv
 import json
+import math
 import time
 import random
 import hashlib
@@ -46,8 +47,8 @@ import requests
 # ---- rs_engine: computation core (re-exported here for compatibility) ----
 from rs_engine.config import (CACHE_DIR, WINDOW, FULL_RANGE,
                               APPEND_RANGE, MIN_BARS, EMA_PERIODS, BENCHMARK_NAME, BENCH_YSYM,
-                              YH_WORKERS, MKT_TZ, is_holiday, MIN_PRICE, standard_company,
-                              latest_session)
+                              YH_WORKERS, MKT_TZ, is_holiday, is_discontinuity, MIN_PRICE,
+                              standard_company, latest_session)
 from rs_engine.maths import (percentrank_inc, ema_flags, rs_ema_flag,
                              last_break_date, pct_off_high, adr_pct,
                              equal_weight_rs, period_return, avg_turnover_m, index_trend,
@@ -295,14 +296,17 @@ def yahoo_closes(ysym, rng):
         for i, (t, c) in enumerate(zip(ts, cl)):
             if c is None:
                 continue
+            cf_val = float(c)
+            if not math.isfinite(cf_val) or cf_val <= 0:
+                continue
             day = dt.datetime.fromtimestamp(int(t), MKT_TZ).strftime("%Y-%m-%d")
             if day > settled:
                 continue                 # in-progress session: never cache a partial bar
-            out[day] = float(c)
+            out[day] = cf_val
             h = hg[i] if i < len(hg) else None
             lwv = lw[i] if i < len(lw) else None
-            hi[day] = float(h) if h is not None else float(c)
-            lo[day] = float(lwv) if lwv is not None else float(c)
+            hi[day] = float(h) if h is not None and math.isfinite(float(h)) else cf_val
+            lo[day] = float(lwv) if lwv is not None and math.isfinite(float(lwv)) else cf_val
             v = vl[i] if i < len(vl) else None
             if v is not None:
                 vo[day] = int(v)
@@ -409,7 +413,7 @@ def fetch_prices(universe, cache, highs, lows, fast=False, vols=None):
     return ok, miss
 
 
-def purge_flat_carries(cache, highs, lows, have):
+def purge_flat_carries(cache, highs, lows, have, vols=None):
     """Yahoo re-serves stale flat carries on some outage days (e.g. 2025-03-18:
     thousands of bars equal to the previous close while the index moved
     +1.8% — a data-pipeline failure day).  For any date where >90% of the
@@ -425,12 +429,16 @@ def purge_flat_carries(cache, highs, lows, have):
                 del ser[b]
                 highs.get(s, {}).pop(b, None)
                 lows.get(s, {}).pop(b, None)
+                if vols is not None:
+                    vols.get(s, {}).pop(b, None)
                 removed[b] += 1
     purged = sorted(removed)
     if purged:
         write_json_atomic(PRICE_CACHE, cache)
         write_json_atomic(HIGH_CACHE, highs)
         write_json_atomic(LOW_CACHE, lows)
+        if vols is not None:
+            write_json_atomic(VOL_CACHE, vols)
         print(f"Purged flat Yahoo carry-bars on {len(purged)} day(s): {purged}")
     return purged
 
@@ -471,25 +479,34 @@ def repair_intraday_gap(cache, highs, lows, have, thresh, today=None, prov=None)
         if cov >= thresh and not bench_missing:
             continue                       # healthy day — nothing to do
 
-        probe = (intraday_day(BENCH_YSYM, day)
-                 or (intraday_day(have[0], day) if have else None))
+        bench_probe = intraday_day(BENCH_YSYM, day)
+        probe = bench_probe or (intraday_day(have[0], day) if have else None)
         if probe is None:
             continue                       # holiday, or no intraday bars at all
         i_close = probe[0]
-        jobs = []
-        if bench_missing or abs(bench[day] / i_close - 1) > 0.01:
-            jobs.append(("__BENCH__", BENCH_YSYM))
-        jobs += [(s, s) for s in have if day not in cache.get(s, {})]
         filled = 0
-        for key, ysym in jobs:
-            bar = intraday_day(ysym, day)
-            if not bar:
-                continue
-            c, h, lwv = bar
-            cache.setdefault(key, {})[day] = c
-            highs.setdefault(key, {})[day] = h
-            lows.setdefault(key, {})[day] = lwv
-            filled += 1
+        if bench_missing or abs(bench[day] / i_close - 1) > 0.01:
+            if bench_probe:
+                c, h, lwv = bench_probe
+                cache.setdefault("__BENCH__", {})[day] = c
+                highs.setdefault("__BENCH__", {})[day] = h
+                lows.setdefault("__BENCH__", {})[day] = lwv
+                filled += 1
+        jobs = [(s, s) for s in have if day not in cache.get(s, {})]
+
+        def _fetch_bar(item):
+            key, ysym = item
+            return key, intraday_day(ysym, day)
+
+        with cf.ThreadPoolExecutor(max_workers=YH_WORKERS) as ex:
+            for key, bar in ex.map(_fetch_bar, jobs):
+                if not bar:
+                    continue
+                c, h, lwv = bar
+                cache.setdefault(key, {})[day] = c
+                highs.setdefault(key, {})[day] = h
+                lows.setdefault(key, {})[day] = lwv
+                filled += 1
         if filled:
             repaired.append(day)
             if prov is not None:
@@ -560,10 +577,11 @@ def fill_benchmark_gaps(bench, cache, have, thresh):
     # bar is simply absent).  Fake holiday-bar days
     # are already excluded via is_holiday / is_fake_flat_day below, so no
     # date-window cutoff is needed.
+    fake = fake_flat_days(cache, have)
     missing = sorted(d for d in all_dates if d not in bench_dates
                      if sum(1 for s in have if d in cache[s]) >= thresh
                      if not is_holiday(d)
-                     if not is_fake_flat_day(cache, have, d))
+                     if d not in fake)
     if not missing:
         return []
     filled = []
@@ -576,7 +594,7 @@ def fill_benchmark_gaps(bench, cache, have, thresh):
         for s in have:
             if prev_d in cache[s] and d in cache[s]:
                 p0, p1 = cache[s][prev_d], cache[s][d]
-                if p0 and p0 > 0:
+                if p0 and p0 > 0 and p1 is not None and not is_discontinuity(p1 / p0):
                     returns.append(p1 / p0 - 1)
         if len(returns) >= 100:
             bench[d] = round(bench[prev_d] * (1 + sum(returns) / len(returns)), 2)
@@ -645,8 +663,7 @@ def save_rs_json(levels, breadth, meta, path, rotation=None, post=None):
         data["levels"].append(level_data)
     if post:
         post(data)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f)
+    write_json_atomic(path, data)
 
 
 # --------------------------------------------------------------------------- #
@@ -715,9 +732,10 @@ def main():
         if miss[:10]:
             print("  sample failures:", miss[:10])
 
-    if stitch_renamed((cache, highs, lows), changes):
-        # persist, so the backend's per-stock charts see the full history too
-        for path, obj in ((PRICE_CACHE, cache), (HIGH_CACHE, highs), (LOW_CACHE, lows)):
+    if stitch_renamed((cache, highs, lows, vols), changes):
+        # persist, so the backend's per-stock charts & volume metrics see full history
+        for path, obj in ((PRICE_CACHE, cache), (HIGH_CACHE, highs),
+                          (LOW_CACHE, lows), (VOL_CACHE, vols)):
             write_json_atomic(path, obj)
 
     universe, other_classes = primary_share_classes(universe, cache, vols)
@@ -739,7 +757,7 @@ def main():
     prov = load_json_cache(PROVENANCE)
     if not args.html_only:
         _rep = repair_intraday_gap(cache, highs, lows, have, thresh, prov=prov)
-        purge_flat_carries(cache, highs, lows, have)
+        purge_flat_carries(cache, highs, lows, have, vols)
     # Always persist the sidecar (empty = every bar came from Yahoo) so audit
     # checks and fresh runners see the file.
     write_json_atomic(PROVENANCE, prov)

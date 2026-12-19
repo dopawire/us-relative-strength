@@ -282,3 +282,14 @@ def test_txse_code_and_unarchive_on_relisting():
                     dict(_row("GONE", "2"), delisted_on="2026-11-27")])
     assert ru.unarchive(live) == ["ET"]
     assert [r["symbol"] for r in _read(ru.DELISTED)] == ["GONE"]
+
+
+def test_append_csv_deduplicates_by_key():
+    ru._append_csv(ru.CHANGES, ["old", "new", "cik", "date"],
+                   [{"old": "AAA", "new": "BBB", "cik": "1", "date": "2026-11-01"}],
+                   key_fields=("old", "new"))
+    ru._append_csv(ru.CHANGES, ["old", "new", "cik", "date"],
+                   [{"old": "AAA", "new": "BBB", "cik": "1", "date": "2026-11-02"},
+                    {"old": "CCC", "new": "DDD", "cik": "2", "date": "2026-11-02"}],
+                   key_fields=("old", "new"))
+    assert [(r["old"], r["new"]) for r in _read(ru.CHANGES)] == [("AAA", "BBB"), ("CCC", "DDD")]

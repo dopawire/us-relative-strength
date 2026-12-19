@@ -32,24 +32,32 @@ _data: dict | None = None
 _group_index: dict[int, dict] = {}   # gid -> group dict for O(1) lookup
 
 
+_data_lock = threading.Lock()
+
+
 def _load_data_from_disk():
     """Load rs_data.json into memory.  Called at startup and on /api/reload."""
     global _data, _group_index, _price_cache
-    _price_cache = None          # per-stock charts re-read the fresh price cache
     if not os.path.exists(DATA_PATH):
         print(f"WARNING: {DATA_PATH} not found. Run build_rs.py first.")
-        _data = {"meta": {}, "levels": [], "breadth": None}
-        _group_index = {}
+        with _data_lock:
+            _data = {"meta": {}, "levels": [], "breadth": None}
+            _group_index = {}
+            _price_cache = None
         return
     with open(DATA_PATH) as f:
-        _data = json.load(f)
-    _group_index = {}
-    for lv in _data.get("levels", []):
+        data = json.load(f)
+    group_index = {}
+    for lv in data.get("levels", []):
         for g in lv.get("groups", []):
-            _group_index[g["id"]] = g
-    print(f"Loaded RS data: {len(_data.get('levels', []))} levels, "
-          f"{len(_group_index)} groups, "
-          f"generated {_data.get('meta', {}).get('gen', 'unknown')}")
+            group_index[g["id"]] = g
+    with _data_lock:
+        _data = data
+        _group_index = group_index
+        _price_cache = None      # per-stock charts re-read the fresh price cache
+    print(f"Loaded RS data: {len(data.get('levels', []))} levels, "
+          f"{len(group_index)} groups, "
+          f"generated {data.get('meta', {}).get('gen', 'unknown')}")
 
 
 @asynccontextmanager
@@ -82,6 +90,7 @@ def get_meta():
         "n_stocks": m.get("n_stocks", 0),
         "n_groups_per_level": [len(lv.get("groups", [])) for lv in levels],
         "n_window": m.get("n_window", 0),
+        "window_dates": m.get("window_dates", []),
         "excluded": m.get("excluded", []),
         "illiquid": m.get("illiquid", []),
         "src": m.get("src", {}),
@@ -131,6 +140,7 @@ def get_group(gid: int):
         name=g["name"],
         n=g["n"],
         pct=g["pct"],
+        dp=g.get("dp"),
         r=g["r"],
         members=g.get("members", []),
     )
@@ -162,16 +172,21 @@ _price_cache: dict | None = None
 def _prices():
     """Lazy-load the raw price cache (needed for per-stock RS lines)."""
     global _price_cache
-    if _price_cache is None:
-        if ROOT not in sys.path:
-            sys.path.insert(0, ROOT)
-        import build_rs
-        try:
-            with open(build_rs.PRICE_CACHE) as fh:
-                _price_cache = json.load(fh)
-        except Exception:
-            _price_cache = {}
-    return _price_cache
+    with _data_lock:
+        if _price_cache is not None:
+            return _price_cache
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    import build_rs
+    try:
+        with open(build_rs.PRICE_CACHE) as fh:
+            loaded = json.load(fh)
+    except Exception:
+        loaded = {}
+    with _data_lock:
+        if _price_cache is None:
+            _price_cache = loaded
+        return _price_cache
 
 
 @app.get("/api/rotation", response_model=RotationResponse)
@@ -223,6 +238,7 @@ def get_stock(sym: str):
     TradingView-style chart — computed on demand from the price cache."""
     _check_ready()
     from rs_engine.maths import rs_line
+    sym = sym.strip().upper()
     cache = _prices()
     ser = cache.get(sym)
     bench = cache.get("__BENCH__", {})
@@ -268,10 +284,11 @@ def _run_script(args: list[str] | list[list[str]], task_name: str):
     steps = args if args and isinstance(args[0], list) else [args]
     try:
         out, ok = "", True
+        step_timeout = 900 if len(steps) == 1 else 600
         for step in steps:
             result = subprocess.run(
                 [sys.executable] + step, cwd=ROOT, capture_output=True,
-                text=True, timeout=900,
+                text=True, timeout=step_timeout,
             )
             out += result.stdout + "\n" + result.stderr
             if result.returncode != 0:
@@ -279,7 +296,7 @@ def _run_script(args: list[str] | list[list[str]], task_name: str):
                 break
         out = out[-1500:]
     except subprocess.TimeoutExpired:
-        out = "Timed out after 15 minutes"
+        out = f"Timed out after {step_timeout // 60} minutes"
         ok = False
     except Exception as e:
         out = f"Error: {e}"
@@ -303,11 +320,12 @@ def update_prices(full: bool = Query(False, description="Full 2y re-fetch instea
     with _pipeline_lock:
         if _pipeline["running"]:
             raise HTTPException(409, detail=f"Already running: {_pipeline['task']}")
+        started_at = dt.datetime.now().isoformat(timespec="seconds")
         _pipeline["running"] = True
         _pipeline["task"] = "prices"
         _pipeline["last_result"] = None
         _pipeline["last_output"] = ""
-        _pipeline["started_at"] = dt.datetime.now().isoformat(timespec="seconds")
+        _pipeline["started_at"] = started_at
         _pipeline["finished_at"] = None
 
     args = ["build_rs.py"]
@@ -317,7 +335,7 @@ def update_prices(full: bool = Query(False, description="Full 2y re-fetch instea
         args.append("--fast")
 
     threading.Thread(target=_run_script, args=(args, "prices"), daemon=True).start()
-    return {"status": "started", "full": full, "started_at": _pipeline["started_at"]}
+    return {"status": "started", "full": full, "started_at": started_at}
 
 
 @app.post("/api/refresh-stocks")
@@ -326,11 +344,12 @@ def refresh_stocks(dry_run: bool = Query(False, description="Only list new symbo
     with _pipeline_lock:
         if _pipeline["running"]:
             raise HTTPException(409, detail=f"Already running: {_pipeline['task']}")
+        started_at = dt.datetime.now().isoformat(timespec="seconds")
         _pipeline["running"] = True
         _pipeline["task"] = "stocks"
         _pipeline["last_result"] = None
         _pipeline["last_output"] = ""
-        _pipeline["started_at"] = dt.datetime.now().isoformat(timespec="seconds")
+        _pipeline["started_at"] = started_at
         _pipeline["finished_at"] = None
 
     # a real refresh is followed by a quick build, so new listings show up
@@ -338,7 +357,7 @@ def refresh_stocks(dry_run: bool = Query(False, description="Only list new symbo
             [["refresh_universe.py"], ["refresh_events.py"], ["build_rs.py", "--fast"]])
 
     threading.Thread(target=_run_script, args=(args, "stocks"), daemon=True).start()
-    return {"status": "started", "dry_run": dry_run, "started_at": _pipeline["started_at"]}
+    return {"status": "started", "dry_run": dry_run, "started_at": started_at}
 
 
 @app.get("/api/pipeline-status")

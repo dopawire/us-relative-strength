@@ -29,7 +29,9 @@ def _load_overrides():
     try:
         with open(path, "rb") as fh:
             return (tomllib.load(fh) or {}).get("rs", {})
-    except Exception:
+    except Exception as e:
+        import sys
+        print(f"WARNING: failed to load {path} ({e}) — using defaults", file=sys.stderr)
         return {}
 
 
@@ -112,7 +114,7 @@ _LOWER_WORDS = {"and", "of", "in", "for", "the", "or", "with"}
 def standard_name(value):
     """One spelling per classification name: Title Case words ('Port & Port
     services' → 'Port & Port Services'), joining words ('and', 'of', …)
-    lowercase after the first, tokens that already carry capitals kept (IT, FMCG, BPO), whitespace
+    lowercase after the first, tokens that already carry capitals kept (IT, REIT, SaaS), whitespace
     collapsed, and mis-decoded dashes (U+FFFD) repaired as ' - '."""
     import re
     v = re.sub(r"\s*�+\s*", " - ", value or "")
@@ -138,7 +140,7 @@ _COMMON_SHORT = {"of", "and", "the", "ltd", "co", "inc", "plc", "llc", "one", "n
 def standard_company(name):
     """Company names in normal case: a few listings arrive in ALL CAPS
     ('GENERAL MOTORS COMPANY' → 'General Motors Company').  Acronyms survive —
-    a token of <= 3 letters (GMR, BIL, EPC) or without vowels (DMCC) stays
+    a token of <= 3 letters (IBM, AMD, CAT) or without vowels (MSCI) stays
     upper-case unless it is a common word (of, and, Ltd…).  Names already in
     mixed case are kept exactly as listed."""
     name = " ".join((name or "").split())

@@ -27,6 +27,7 @@ import sys
 import requests
 
 import watchlist
+from rs_engine import events
 from rs_engine.config import BENCHMARK_NAME, CACHE_DIR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -91,7 +92,7 @@ def compose(data, watch=None, save=True):
         t = [x for x in tags.get(s, []) if x in ("tight", "dry")]
         if t:
             bits.append("/".join({"tight": "tight", "dry": "vol dry"}[x] for x in t))
-        warn = " ⚠️ results " + day_txt(m["ev"].split()[0]) if m.get("ev") and "Results" in m["ev"] else ""
+        warn = " ⚠️ results " + day_txt(m["ev"].split()[0]) if events.is_results(m.get("ev")) else ""
         return f"• <b>{e(s)}</b> {e(', '.join(bits))}{warn}"
     if d.get("breakouts"):
         lines += ["", f"<b>Breakout watch</b> ({len(d['breakouts'])}) — top 5:"]
@@ -123,7 +124,9 @@ def compose(data, watch=None, save=True):
             dry = ", vol drying" if h.get("dry") is not None and h["dry"] < 0.7 else ""
             if h.get("bo") is None and h.get("et") is not None:
                 state += (f", early trigger {h['et']:g} hit {day_txt(h['ebd'])[:-5]}" if h.get("ebd")
-                          else f", early trigger {h['et']:g}") + f" (stop {h['es']:g})"
+                          else f", early trigger {h['et']:g}")
+                if h.get("es") is not None:
+                    state += f" (stop {h['es']:g})"
             lines.append(row(s) + e(f" · pole +{h['g']:.0f}%, flag −{h['fd']:.0f}%, {state}{dry}"))
     if reg["level"] == "off":
         lines.append("<i>Risk-off: breakouts have only matched the index on such days (NSE test) — be very selective.</i>")
@@ -186,7 +189,9 @@ def main():
         print(f"brief: already sent for {session}")
         return 0
     send(token, chat, text)
-    os.makedirs(os.path.dirname(SENT), exist_ok=True)
+    d = os.path.dirname(SENT)
+    if d:
+        os.makedirs(d, exist_ok=True)
     with open(SENT, "w") as f:
         f.write(session)
     print(f"brief: sent for {session}")

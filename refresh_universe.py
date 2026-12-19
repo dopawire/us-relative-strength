@@ -311,8 +311,10 @@ def _yahoo_session(reset=False):
             s.get("https://fc.yahoo.com", timeout=20)      # sets the A3 cookie (404 is fine)
         except requests.RequestException:
             pass
-        s.crumb = s.get("https://query2.finance.yahoo.com/v1/test/getcrumb",
-                        timeout=20).text.strip()
+        cr = s.get("https://query2.finance.yahoo.com/v1/test/getcrumb", timeout=20)
+        if cr.status_code != 200 or not cr.text.strip():
+            raise requests.RequestException(f"Yahoo getcrumb failed (HTTP {cr.status_code})")
+        s.crumb = cr.text.strip()
         _tls.s = s
     return s
 
@@ -335,6 +337,8 @@ def yahoo_profile(sym):
             time.sleep(2 * (attempt + 1) + random.random())
             _tls.s = None if r.status_code == 401 else _tls.s     # stale crumb
             continue
+        if r.status_code != 200:
+            raise RuntimeError(f"Yahoo profile HTTP {r.status_code} for {sym}")
         res = ((r.json().get("quoteSummary") or {}).get("result") or [{}])[0]
         ap, qt = res.get("assetProfile") or {}, res.get("quoteType") or {}
         return {"sector": ap.get("sector") or "", "industry": ap.get("industry") or "",
@@ -535,8 +539,8 @@ def reconcile(master, live, ciks, dry_run=False):
         print(f"No longer listed (archived to {os.path.basename(DELISTED)}): "
               f"{[g['symbol'] for g in gone][:40]}")
     if not dry_run:
-        _append_csv(CHANGES, ["old", "new", "cik", "date"], renames)
-        _append_csv(DELISTED, FIELDS + ["delisted_on"], gone)
+        _append_csv(CHANGES, ["old", "new", "cik", "date"], renames, key_fields=("old", "new"))
+        _append_csv(DELISTED, FIELDS + ["delisted_on"], gone, key_fields=("symbol",))
         unarchive(live)
     return renames
 
@@ -559,15 +563,30 @@ def unarchive(live):
     return back
 
 
-def _append_csv(path, fields, rows):
+def _append_csv(path, fields, rows, key_fields=None):
     if not rows:
         return
+    seen = set()
     new_file = not os.path.exists(path)
+    if key_fields and not new_file:
+        with open(path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                seen.add(tuple(r.get(k, "") for k in key_fields))
+    to_write = []
+    for r in rows:
+        if key_fields:
+            k = tuple(r.get(f, "") for f in key_fields)
+            if k in seen:
+                continue
+            seen.add(k)
+        to_write.append(r)
+    if not to_write:
+        return
     with open(path, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         if new_file:
             w.writeheader()
-        w.writerows(rows)
+        w.writerows(to_write)
 
 
 def cap_class(mcap):
@@ -646,7 +665,10 @@ def main():
                  f"master unchanged.")
     ciks = fetch_ciks()
     old_cik = {r["symbol"]: r.get("cik", "") for r in master}
-    reconcile(master, live, ciks, dry_run=args.dry_run)
+    if master and not ciks:
+        print("Skipping rename/delisting reconcile: SEC CIK map unavailable.")
+    else:
+        reconcile(master, live, ciks, dry_run=args.dry_run)
 
     tree = load_hierarchy()
     assert {v["sector"] for v in tree.values()} == CURRENT_MACROS, "GICS tree ≠ 11 sectors"

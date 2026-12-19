@@ -27,7 +27,8 @@ CAP_ORDER = ["Large", "Mid", "Small", "Micro"]
 # daily range to pay for the risk — and not already extended.
 # Liquid = US$10M+ a day and a $10+ price (NSE: ₹5 crore, ₹50).
 SWING = {"minRS": 80, "maxOffHigh": 10, "minAdr": 2, "maxAdr": 8, "minTurnoverM": 10,
-         "minPrice": 10, "maxWeek": 15, "maxMonth": 50, "pbMinRS": 75, "pbOffHigh": (5, 25)}
+         "minPrice": 10, "maxWeek": 15, "extWeek": 20, "maxMonth": 50,
+         "pbMinRS": 75, "pbOffHigh": (5, 25)}
 # IPO bases: an IPO from its first weeks to a year old has no RS rating
 # (< 3 months) and no 150/200-day EMA, so the breakout screen can't see it.
 # Its own screen: holding above the issue price, beating the benchmark since
@@ -314,7 +315,7 @@ def analyse(stocks, market=None, osc=None, group_pct=None):
     htf = sorted((m for m in stocks if m.get("htf") and _liquid(m) and not m.get("nw")),
                  key=lambda m: (not htf_dry(m), htf_stage(m), -m["htf"]["dist"], m["s"]))
     ext = [m for m in live if (m.get("rr") or 0) >= S["minRS"] and _liquid(m)
-           and ((m.get("w1") or 0) > 20 or (m.get("m1") or 0) > S["maxMonth"])]
+           and ((m.get("w1") or 0) > S["extWeek"] or (m.get("m1") or 0) > S["maxMonth"])]
     ext.sort(key=lambda m: -(m.get("w1") or 0))
 
     return {

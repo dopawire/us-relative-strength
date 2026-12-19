@@ -176,7 +176,13 @@ class Stock:
     def rr_score(self, i):
         if i <= 63:
             return None
-        r = [self.c[i] / self.c[i - n] - 1 if i - n >= 0 else None for n in (63, 126, 189, 252)]
+        b = self.brk[i]
+        if b is not None and b > i - 252:
+            return None
+        r = [self.c[i] / self.c[i - n] - 1 if i - n >= 0 and self.c[i - n] > 0 else None
+             for n in (63, 126, 189, 252)]
+        if r[0] is None:
+            return None
         r = [x if x is not None else r[0] for x in r]
         return 2 * r[0] + r[1] + r[2] + r[3]
 

@@ -55,10 +55,11 @@ def test_level_404(client):
 
 
 def test_group_detail(client):
-    gid = client.get("/api/levels/macro").json()["groups"][0]["id"]
-    r = client.get(f"/api/groups/{gid}")
+    g0 = client.get("/api/levels/macro").json()["groups"][0]
+    r = client.get(f"/api/groups/{g0['id']}")
     assert r.status_code == 200
-    assert r.json()["id"] == gid
+    assert r.json()["id"] == g0["id"]
+    assert r.json()["dp"] == g0.get("dp")
 
 
 def test_group_404(client):
@@ -95,7 +96,7 @@ def test_stock_detail(client, monkeypatch, tmp_path):
     p.write_text(json.dumps({"RELIANCE": ser, "__BENCH__": bench}))
     monkeypatch.setattr(build_rs, "PRICE_CACHE", str(p))
     monkeypatch.setattr(m, "_price_cache", None)
-    r = client.get("/api/stock/RELIANCE")
+    r = client.get("/api/stock/reliance")
     assert r.status_code == 200
     d = r.json()
     assert d["sym"] == "RELIANCE" and d["ltp"] > 0

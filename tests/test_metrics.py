@@ -86,6 +86,7 @@ def test_rs_ratings_order_and_weights():
     ser = {"UP": {d: 100 * 1.002 ** i for i, d in enumerate(ds)},
            "FLAT": {d: 100.0 for d in ds},
            "DOWN": {d: 100 * 0.999 ** i for i, d in enumerate(ds)},
+           "SPLIT": {d: 100.0 if i < 200 else 2000.0 for i, d in enumerate(ds)},
            "SHORT": {d: 100.0 for d in ds[-30:]}}           # < 64 sessions: unrated
     r = maths.rs_ratings(ser, ds[-1])
     assert set(r) == {"UP", "FLAT", "DOWN"}
@@ -288,6 +289,7 @@ def test_htf_in_flag_then_breakout():
     assert r["dry"] == pytest.approx(40_000 / 150_000, abs=0.01)
     b = maths.htf_state(*_htf_bars(extra=(215.0,)))       # first close above the pivot
     assert b["bo"] == 0 and b["p"] == top and b["dist"] == pytest.approx((215 / top - 1) * 100, abs=0.01)
+    assert b["dry"] == pytest.approx(40_000 / 150_000, abs=0.01)  # breakout volume excluded from flag dry-up
     b3 = maths.htf_state(*_htf_bars(extra=(215.0, 214.0, 216.0)))
     assert b3["bo"] == 2                                   # still listed 2 sessions later
     assert maths.htf_state(*_htf_bars(extra=(215.0, 190.0))) is None   # failed back under

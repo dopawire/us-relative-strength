@@ -229,14 +229,24 @@ def rs_ratings(series_by_sym, as_of):
     """IBD-style RS rating 1-99 for every symbol: percentile rank of the
     weighted 12-month performance 2×3M + 6M + 9M + 12M (63 / 126 / 189 / 252
     sessions back, closes on/before `as_of`).  Periods longer than a stock's
-    history reuse its 3M return; stocks without 3 months are unrated."""
+    history reuse its 3M return; stocks without 3 months, with non-positive
+    bases, or with a corporate-action discontinuity inside the lookback are
+    unrated."""
     score = {}
     for sym, ser in series_by_sym.items():
         ds = [d for d in sorted(ser) if d <= as_of]
         if len(ds) <= 63:
             continue
+        lookback = min(len(ds), 253)
+        tail = ds[-lookback:]
+        if any(ser[tail[i - 1]] > 0 and is_discontinuity(ser[tail[i]] / ser[tail[i - 1]])
+               for i in range(1, len(tail))):
+            continue
         last = ser[ds[-1]]
-        r = [last / ser[ds[-1 - n]] - 1 if len(ds) > n else None for n in (63, 126, 189, 252)]
+        r = [last / ser[ds[-1 - n]] - 1 if len(ds) > n and ser[ds[-1 - n]] > 0 else None
+             for n in (63, 126, 189, 252)]
+        if r[0] is None:
+            continue
         r = [x if x is not None else r[0] for x in r]
         score[sym] = 2 * r[0] + r[1] + r[2] + r[3]
     order = sorted(score, key=score.get)
@@ -273,8 +283,8 @@ def listing_vsince(closes, first_session):
 def setup_metrics(closes, highs, lows, volumes, since=None, vsince=None):
     """Breakout-readiness gauges for one stock ({date: value} each):
 
-      vr  today's volume ÷ the 50 sessions before it   (≥ 1.5 = volume surge)
-      vd  10-session average volume ÷ the 50 before it  (< 0.85 = drying up)
+      vr  today's volume ÷ the prior sessions (up to 50, min 30)  (≥ 1.5 = surge)
+      vd  10-session average volume ÷ the prior sessions (up to 50, min 30)  (< 0.85 = drying up)
       tt  10-session high-low range as % of the close   (small = tight)
 
     Zero-volume days count (an untraded day is real information).  None
@@ -436,7 +446,8 @@ def htf_state(c, h, lo, v, R=HTF, _early=True):
         if any(c[j - 1] > 0 and is_discontinuity(c[j] / c[j - 1]) for j in range(pl + 1, n)):
             return None
         pv = [x for x in v[pl:p + 1] if x is not None]
-        fv = [x for x in v[p + 1:t + 1] if x is not None]
+        flag_end = t - bo if bo is not None else t + 1
+        fv = [x for x in v[p + 1:flag_end] if x is not None]
         dry = (sum(fv) / len(fv)) / (sum(pv) / len(pv)) if pv and fv and sum(pv) > 0 else None
         return {"p": round(P, 2), "g": round(gain, 1), "pw": p - pl, "fd": round(depth, 1),
                 "fw": t - p, "dist": round((c[t] / P - 1) * 100, 2),
@@ -550,7 +561,7 @@ def ipo_metrics(closes, ipo, calendar, bench=None, max_age=252, raw_first=None):
     (1 = the listing day), "g": % vs the issue price, "x": % out-/under-
     performance vs the benchmark since the listing-day close}.  `raw_first` =
     the unadjusted listing-day close, when known: a split since listing scales
-    the issue price like the price history (CORDELIA's 10:1 split would
+    the issue price like the price history (a 10:1 split would
     otherwise read −89% vs issue).  None for older
     listings, or when the cached history starts well before the listing
     day (a renamed / relisted symbol, not this IPO)."""

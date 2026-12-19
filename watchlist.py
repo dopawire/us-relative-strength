@@ -32,7 +32,9 @@ def read(path=None):
 
 def write(syms, path=None):
     path = path or WATCHLIST
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    d = os.path.dirname(path)
+    if d:
+        os.makedirs(d, exist_ok=True)
     clean = [s for s in dict.fromkeys(x.strip().upper() for x in syms)
              if s and s.replace("-", "").replace("&", "").isalnum() and len(s) <= 20]
     tmp = path + ".tmp"
@@ -97,7 +99,9 @@ def alerts(data, watch, state_path=None, save=True):
             out.append(f"• <b>{html.escape(s)}</b>"
                        f"{'' if chg is None else f' ({chg:+.1f}%)'} — " + "; ".join(what))
     if save and asof:
-        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        d = os.path.dirname(state_path)
+        if d:
+            os.makedirs(d, exist_ok=True)
         with open(state_path, "w", encoding="utf-8") as f:
             json.dump(state, f)
     return out

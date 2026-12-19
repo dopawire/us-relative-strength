@@ -36,7 +36,7 @@ def check_caches():
                 json.load(fh)
         except Exception as e:
             issues.append(f"{name}: CORRUPT ({type(e).__name__})")
-    for path in (rs.PRICE_CACHE, rs.HIGH_CACHE, rs.LOW_CACHE, rs.PROVENANCE):
+    for path in (rs.PRICE_CACHE, rs.HIGH_CACHE, rs.LOW_CACHE, rs.VOL_CACHE, rs.PROVENANCE):
         if os.path.exists(path + ".tmp"):
             issues.append(f"{os.path.basename(path)}.tmp: leftover partial write")
     return issues

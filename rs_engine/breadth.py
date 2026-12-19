@@ -54,7 +54,7 @@ def compute_breadth(universe, cache, covered_dates):
 
 def compute_macro_breadth(universe, cache, covered_dates):
     """The same McClellan-style oscillator, computed per MACRO group — the
-    Market Breadth page shows all 12 as a dashboard grid.  Shares the main
+    Market Breadth page shows all 11 as a dashboard grid.  Shares the main
     breadth's covered_dates so every chart is aligned.  Returns a list of
     {"name", "dates", "osc", "latest"} sorted by name (macros with ≥ 5
     stocks and ≥ 10 points after the warm-up trim)."""
